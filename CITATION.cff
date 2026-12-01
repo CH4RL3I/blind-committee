@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "blind-committee"
+abstract: "LLM analyst agents, a risk manager and a portfolio manager, with a defence against lookahead through the model's training data. Evaluated honestly."
+authors:
+  - family-names: Gappa
+    given-names: Emilio
+repository-code: "https://github.com/CH4RL3I/blind-committee"
+url: "https://gappa.me"
+license: MIT
+version: "v0.1.0"
+date-released: "2026-09-30"
