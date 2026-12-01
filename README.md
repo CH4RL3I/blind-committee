@@ -11,6 +11,8 @@ analysis, or on memory of what happened?** It also asks the unfashionable second
 Short answer from the run below: no. They produced a lower-risk portfolio with a Sharpe ratio
 statistically indistinguishable from equal weight, and less return. That is reported as found.
 
+![Equity curves of the agents against simple baselines](docs/equity_curves.png)
+
 Not investment advice. This is a research and engineering exercise on a small model.
 
 ## Architecture
@@ -116,7 +118,6 @@ same probe can be pointed at them with `--model`.
 
 ## Results
 
-![equity curves](docs/equity_curves.png)
 
 | Strategy | Total return | Ann. return | Ann. vol | Sharpe (95% CI) | Max drawdown | Turnover / rebalance |
 |---|---|---|---|---|---|---|
@@ -181,6 +182,14 @@ Data and caches live in `data/` (git-ignored). Raw price data is not redistribut
 model outputs, probe results). `results/run/equity.csv` is derived from Yahoo prices and is
 therefore not committed; `agentfund run` re-creates it (`report` needs it for the equity figure).
 
+## Disclaimer
+
+Research code, written to answer one question and report the result. Nothing here is investment advice. This project is not affiliated with or endorsed by any company, platform or data provider named in it.
+
 ## License
 
 MIT, (c) 2026 Emilio Gappa.
+
+---
+
+Built and maintained by [Emilio Gappa](https://gappa.me) · [LinkedIn](https://www.linkedin.com/in/emiliogappa/)
