@@ -92,3 +92,41 @@ def test_partial_cash_drifts_and_empty_target_liquidates_on_next_close():
     assert list(result.trades["A"]) == [0.5, 0.0]
     assert list(result.trades["turnover"]) == pytest.approx([0.25, 0.25])
     assert list(result.trades["cost"]) == pytest.approx([0.005, 0.005])
+
+
+def test_decisions_observe_current_equity_and_drawdown_and_cannot_trade_past_end():
+    days = pd.bdate_range("2024-01-01", periods=6)
+    prices = pd.DataFrame({"A": [100.0, 120.0, 240.0, 360.0, 180.0, 270.0]}, index=days)
+    decision_days = list(days[[1, 3, 4, 5]])
+    snapshots = {}
+
+    def decide(day, portfolio):
+        snapshots[day] = (portfolio.equity, portfolio.drawdown)
+        if day == days[1]:
+            return {"A": 1.0}
+        return {} if day == days[-1] else None
+
+    result = run_strategy("drawdown", prices, decision_days, decide, cost_bps=0)
+
+    assert list(snapshots) == decision_days
+    assert [equity for equity, _ in snapshots.values()] == pytest.approx([1.0, 1.5, 0.75, 1.125])
+    assert [dd for _, dd in snapshots.values()] == pytest.approx([0.0, 0.0, 0.5, 0.25])
+    assert result.equity.index.equals(days[1:])
+    assert result.daily.index.equals(days[2:])
+    assert result.daily.to_numpy() == pytest.approx([0.0, 0.5, -0.5, 0.5])
+    assert list(result.trades["date"]) == [days[2]]
+
+
+def test_rejects_short_weights_even_with_valid_gross(prices):
+    with pytest.raises(ValueError, match="long-only"):
+        run_strategy("short", prices, dates(prices, 2), lambda d, pf: {"A": -0.1, "B": 0.2})
+
+
+def test_month_end_dates_keep_same_month_across_years_and_clip_to_requested_range():
+    index = pd.to_datetime(
+        ["2022-12-30", "2023-01-31", "2024-01-30", "2024-01-31", "2024-02-05", "2024-02-09"]
+    )
+
+    decisions = month_end_decision_dates(index, "2023-01-31", "2024-02-08")
+
+    assert decisions == list(index[[1, 3, 4]])
