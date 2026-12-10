@@ -72,3 +72,23 @@ def test_metrics_known_values():
     x = np.random.default_rng(0).normal(0.001, 0.01, 500)
     lo, hi = metrics.bootstrap_ci(x, metrics.sharpe)
     assert lo < metrics.sharpe(x) < hi
+
+
+def test_partial_cash_drifts_and_empty_target_liquidates_on_next_close():
+    days = pd.bdate_range("2024-01-01", periods=6)
+    prices = pd.DataFrame({"A": [100.0, 200.0, 300.0, 400.0, 200.0, 600.0]}, index=days)
+    targets = {days[0]: {"A": 0.5}, days[2]: None, days[3]: {}}
+
+    result = run_strategy("cash-and-stock", prices, list(targets), lambda d, pf: targets[d], 100)
+
+    # After the entry fee, half the wealth holds cash and half buys at 200.
+    # A rise to 400 doubles just the invested half. Liquidation then occurs at 200.
+    after_entry = 1 - 0.5 * 0.01
+    after_exit = after_entry * (1 - 0.5 * 0.01)
+    assert result.equity.to_numpy() == pytest.approx(
+        [1.0, after_entry, after_entry * 1.25, after_entry * 1.5, after_exit, after_exit]
+    )
+    assert list(result.trades["date"]) == [days[1], days[4]]
+    assert list(result.trades["A"]) == [0.5, 0.0]
+    assert list(result.trades["turnover"]) == pytest.approx([0.25, 0.25])
+    assert list(result.trades["cost"]) == pytest.approx([0.005, 0.005])
